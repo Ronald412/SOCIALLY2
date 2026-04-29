@@ -13,9 +13,14 @@ export const getUsersForSidebar = async (req, res) => {
       return res.status(404).json({ message: "User not found" });
     }
 
-    const filteredUsers = await User.find({
-      _id: { $ne: user._id },
-    }).select("-password");
+    const query = { _id: { $ne: user._id } };
+    
+    // If the logged-in user is NOT an admin, hide all admins from the list
+    if (user.role !== "admin") {
+      query.role = { $ne: "admin" };
+    }
+
+    const filteredUsers = await User.find(query).select("-password");
 
     res.status(200).json(filteredUsers);
   } catch (error) {

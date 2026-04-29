@@ -26,6 +26,11 @@ const postSchema = new mongoose.Schema(
         type: String, // e.g., hashtags like "travel", "food"
       },
     ],
+    // --- CRITICAL ADDITION ---
+    isAnonymous: {
+      type: Boolean,
+      default: false, // Ensures privacy is off by default
+    },
     likes: [
       {
         type: mongoose.Schema.Types.ObjectId,

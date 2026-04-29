@@ -1,7 +1,7 @@
 import React from "react";
-import { SignedIn, SignedOut, UserButton } from "@clerk/clerk-react";
+import { SignedIn, SignedOut, UserButton, useUser } from "@clerk/clerk-react";
 import { NavLink } from "react-router-dom";
-import { FaHome, FaUserFriends, FaBars } from "react-icons/fa";
+import { FaHome, FaUserFriends, FaBars, FaShieldAlt, FaQuestionCircle } from "react-icons/fa"; // Added FaShieldAlt and FaQuestionCircle
 import { IoSearchSharp } from "react-icons/io5";
 
 import { BsCollectionPlayFill } from "react-icons/bs";
@@ -10,17 +10,35 @@ import { FaSquarePlus } from "react-icons/fa6";
 import { IoIosChatboxes } from "react-icons/io";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-const navItems = () => [
-  { to: "/", icon: FaHome, text: "Home" },
-  { to: "/search", icon: IoSearchSharp, text: "Discover" },
-  { to: "/create-post", icon: FaSquarePlus, text: " Create" },
-  { to: "/library", icon: BsCollectionPlayFill, text: "Library" },
-  { to: "/all-users", icon: FaUserFriends, text: "Users" },
-  { to: "/chats", icon: IoIosChatboxes, text: "Chats" },
-];
+
+// Pass "user" to check for the admin role or specific email
+const navItems = (user) => {
+  const items = [
+    { to: "/", icon: FaHome, text: "Home" },
+    { to: "/search", icon: IoSearchSharp, text: "Discover" },
+    { to: "/create-post", icon: FaSquarePlus, text: " Create" },
+    { to: "/library", icon: BsCollectionPlayFill, text: "Library" },
+    { to: "/lost-and-found", icon: IoSearchSharp, text: "Lost & Found" },
+    { to: "/all-users", icon: FaUserFriends, text: "Users" },
+    { to: "/chats", icon: IoIosChatboxes, text: "Chats" },
+    { to: "/help", icon: FaQuestionCircle, text: "Help" },
+  ];
+
+  // ✅ Admin Check: Verified by your specific email or Clerk metadata
+  const isAdmin = 
+    user?.primaryEmailAddress?.emailAddress === "odhiambomoses733@gmail.com" || 
+    user?.publicMetadata?.role === "admin";
+
+  if (isAdmin) {
+    items.push({ to: "/admin-panel", icon: FaShieldAlt, text: "Admin" });
+  }
+
+  return items;
+};
 
 function Sidebar({ isSidebarOpen, setIsSidebarOpen }) {
   const navigate = useNavigate();
+  const { user } = useUser(); // Hook to get the current logged-in user
 
   const toggleSidebar = () => setIsSidebarOpen((prev) => !prev);
 
@@ -85,8 +103,8 @@ function Sidebar({ isSidebarOpen, setIsSidebarOpen }) {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4, ease: "easeOut" }}
                 className="text-2xl font-extrabold uppercase bg-gradient-to-r from-amber-400 via-yellow-300 to-orange-500 
-             bg-clip-text text-transparent tracking-wider whitespace-nowrap 
-             drop-shadow-[0_2px_10px_rgba(250,204,21,0.6)] animate-gradient"
+               bg-clip-text text-transparent tracking-wider whitespace-nowrap 
+               drop-shadow-[0_2px_10px_rgba(250,204,21,0.6)] animate-gradient"
               >
                 Socially
               </motion.h1>
@@ -97,7 +115,7 @@ function Sidebar({ isSidebarOpen, setIsSidebarOpen }) {
         {/* Navigation */}
         <div className="p-4 flex flex-col flex-1">
           <nav className="mt-2 flex-1 flex flex-col space-y-2">
-            {navItems().map((item) => (
+            {navItems(user).map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -150,9 +168,9 @@ function Sidebar({ isSidebarOpen, setIsSidebarOpen }) {
       </div>
 
       {/* Bottom Navbar for Mobile */}
-      <div className=" sm:hidden  fixed bottom-0 left-0 right-0 bg-[#111827] text-gray-100 z-50 shadow-lg border-t border-gray-700">
+      <div className=" sm:hidden fixed bottom-0 left-0 right-0 bg-[#111827] text-gray-100 z-50 shadow-lg border-t border-gray-700">
         <nav className="flex justify-around items-center p-2">
-          {navItems().map((item) => (
+          {navItems(user).map((item) => (
             <NavLink
               key={item.to}
               to={item.to}

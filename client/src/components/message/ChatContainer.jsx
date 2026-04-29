@@ -10,23 +10,31 @@ import { useSocket } from "../../redux/socket";
 import UserChat from "./UserChat";
 import ChatWindow from "./ChatWindow";
 import { HiMenuAlt2 } from "react-icons/hi";
-import { useLocation } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom"; // Added useParams
 
 const ChatContainer = () => {
   const dispatch = useDispatch();
+  const { id } = useParams(); // ✅ Get the ID from /chat/:id
   const { getToken } = useAuth();
   const { chatUsers, messages } = useSelector((state) => state.messages);
 
   const [isUserPanelOpen, setIsUserPanelOpen] = useState(false);
-
-
   const socket = useSocket();
-const location = useLocation();
-const preselectedUser = location.state?.selectedUser || null;
+  const location = useLocation();
+  const preselectedUser = location.state?.selectedUser || null;
 
-const [selectedUser, setSelectedUser] = useState(preselectedUser);
+  const [selectedUser, setSelectedUser] = useState(preselectedUser);
 
-
+  // ✅ Auto-select user from URL ID
+  useEffect(() => {
+    if (id && chatUsers.length > 0) {
+      // Find the user in the list that matches the clerkId in the URL
+      const userFromUrl = chatUsers.find((u) => u.clerkId === id);
+      if (userFromUrl) {
+        setSelectedUser(userFromUrl);
+      }
+    }
+  }, [id, chatUsers]); // Runs whenever the ID or user list changes
 
   // ✅ Real-time listener
   useEffect(() => {
@@ -55,6 +63,9 @@ const [selectedUser, setSelectedUser] = useState(preselectedUser);
     loadMessages();
   }, [selectedUser, dispatch, getToken]);
 
+  // This ensures that students can't find the Admin in their message list
+  const filteredChatUsers = chatUsers.filter(u => u.role !== 'admin');
+
   return (
     <div
       className={
@@ -68,10 +79,10 @@ const [selectedUser, setSelectedUser] = useState(preselectedUser);
         md:translate-x-0 w-3/4 sm:w-1/2 md:w-1/3`}
       >
         <UserChat
-          users={chatUsers}
+          users={filteredChatUsers}
           onSelect={(user) => {
             setSelectedUser(user);
-            setIsUserPanelOpen(false); // close on mobile after selecting user
+            setIsUserPanelOpen(false); 
           }}
           selectedUser={selectedUser}
         />
@@ -86,12 +97,12 @@ const [selectedUser, setSelectedUser] = useState(preselectedUser);
             socket={socket}
           />
         ) : (
-          <div className="h-full flex items-center justify-center text-gray-400 text-lg">
-            Select a user to start chatting 💬
+          <div className="h-full flex items-center justify-center text-gray-400 text-lg text-center p-4">
+             Select a user to start chatting 💬
           </div>
         )}
 
-        {/* Mobile “Users” toggle button */}
+        {/* Mobile toggle button */}
         <button
           onClick={() => setIsUserPanelOpen(!isUserPanelOpen)}
           className="md:hidden absolute top-3 right-3 z-50 p-2 bg-amber-600 text-white rounded-full shadow-md hover:bg-amber-700 transition-all"
@@ -99,7 +110,6 @@ const [selectedUser, setSelectedUser] = useState(preselectedUser);
           <HiMenuAlt2 className="w-5 h-5" />
         </button>
 
-        {/* Overlay when user panel is open (for mobile) */}
         {isUserPanelOpen && (
           <div
             className="fixed inset-0 bg-black/40 z-40 md:hidden"

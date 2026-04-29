@@ -13,6 +13,11 @@ const RecomUsers = () => {
     dispatch(fetchAllUser());
   }, [dispatch]);
 
+ // ✅ Use the email to ensure the admin is blocked
+const filteredSuggestions = Array.isArray(users) 
+  ? users.filter(user => user.email !== 'odhiambomoses733@gmail.com') 
+  : [];
+
   if (loading)
     return <p className="text-gray-500 text-sm px-4">Loading suggestions...</p>;
   if (error) return <p className="text-red-500 text-sm px-4">{error}</p>;
@@ -25,7 +30,7 @@ const RecomUsers = () => {
       </h2>
 
       <div className="flex flex-col gap-3 ">
-        {users.slice(0, 8).map((user) => (
+        {filteredSuggestions.slice(0, 8).map((user) => (
           <div
             key={user._id}
             onClick={() => navigate(`/profile/${user._id}`)}

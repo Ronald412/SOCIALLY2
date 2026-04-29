@@ -6,11 +6,10 @@ const userSocketMap = {}; // { userId: socketId }
 export const initSocket = (server) => {
   io = new Server(server, {
     cors: {
-      origin: ["http://localhost:5173" ],
+      origin: ["http://localhost:5173"],
       credentials: true,
     },
   });
-//   "https://nexora-gfbk.vercel.app"
 
   io.on("connection", (socket) => {
     console.log("✅ A user connected:", socket.id);
@@ -29,4 +28,13 @@ export const initSocket = (server) => {
 };
 
 export const getReceiverSocketId = (userId) => userSocketMap[userId];
+
+// ADD THIS FUNCTION: This is what the user.controller.js is looking for
+export const getIO = () => {
+  if (!io) {
+    throw new Error("Socket.io not initialized!");
+  }
+  return io;
+};
+
 export { io };

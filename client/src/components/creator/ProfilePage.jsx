@@ -26,6 +26,15 @@ const ProfilePage = () => {
     if (userId) dispatch(getUserPosts(userId));
   }, [dispatch, userId]);
 
+  // 🛡️ SECURITY: Prevent students from viewing Admin profiles
+  useEffect(() => {
+    if (userInfo && currentAuthUser) {
+      if (userInfo.role === "admin" && currentAuthUser.role !== "admin") {
+        navigate("/");
+      }
+    }
+  }, [userInfo, currentAuthUser, navigate]);
+
   // 👇 handle click on post
   const handlePostClick = (post) => {
     setSelectedPost(post);

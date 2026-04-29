@@ -1,17 +1,17 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
-
 import * as api from "../api/postApi";
 
 // --- Thunks ---
 
 export const createPost = createAsyncThunk(
-  "user/signupUser",
+  "post/createPost", // Fixed: Changed from "user/signupUser"
   async ({ formData, token }, { rejectWithValue }) => {
     try {
       const res = await api.createPost(formData, token);
-      return res.data.post;
+      // Ensure we return the specific post object from your backend response
+      return res.data.post; 
     } catch (err) {
-      return rejectWithValue(err.response?.data?.message || "Signup failed");
+      return rejectWithValue(err.response?.data?.message || "Post creation failed");
     }
   }
 );
@@ -21,12 +21,9 @@ export const fetchAllPosts = createAsyncThunk(
   async (token, { rejectWithValue }) => {
     try {
       const res = await api.fetchAllPost(token);
-      // console.log("All posts fetched:", res.data);
       return res.data.posts;
     } catch (error) {
-      return rejectWithValue(
-        error.response?.data?.message || "Failed to fetch posts"
-      );
+      return rejectWithValue(error.response?.data?.message || "Failed to fetch posts");
     }
   }
 );
@@ -36,26 +33,21 @@ export const getUserPosts = createAsyncThunk(
   async (userId, { rejectWithValue }) => {
     try {
       const res = await api.getUserPostsAPI(userId);
-      console.log("User Posts:", res.data);
       return res.data;
     } catch (err) {
-      return rejectWithValue(
-        err.response?.data?.message || "Failed to fetch user posts"
-      );
+      return rejectWithValue(err.response?.data?.message || "Failed to fetch user posts");
     }
   }
 );
+
 export const fetchPostById = createAsyncThunk(
   "posts/fetchPostById",
   async ({ postId, token }, { rejectWithValue }) => {
     try {
       const res = await api.getPostById(postId, token);
-      // console.log("Fetched Post:", res.data);
       return res.data.post;
     } catch (err) {
-      return rejectWithValue(
-        err.response?.data?.message || "Failed to fetch post"
-      );
+      return rejectWithValue(err.response?.data?.message || "Failed to fetch post");
     }
   }
 );
@@ -65,7 +57,6 @@ export const toggleLike = createAsyncThunk(
   async ({ postId, token }, { rejectWithValue }) => {
     try {
       const { data } = await api.toggleLike(postId, token);
-      console.log("data :", data);
       return {
         postId,
         userId: data.userId,
@@ -78,7 +69,6 @@ export const toggleLike = createAsyncThunk(
   }
 );
 
-// 🔖 Toggle Save / Unsave Post
 export const toggleSavePost = createAsyncThunk(
   "posts/toggleSavePost",
   async ({ postId, token }, { rejectWithValue }) => {
@@ -91,7 +81,6 @@ export const toggleSavePost = createAsyncThunk(
   }
 );
 
-// 👁️ Increment Post View Count
 export const incrementPostView = createAsyncThunk(
   "posts/incrementPostView",
   async ({ postId, token }, { rejectWithValue }) => {
@@ -99,29 +88,23 @@ export const incrementPostView = createAsyncThunk(
       const response = await api.incrementView(postId, token);
       return { postId, views: response.data.views };
     } catch (error) {
-      return rejectWithValue(
-        error.response?.data || "Failed to increment view"
-      );
+      return rejectWithValue(error.response?.data || "Failed to increment view");
     }
   }
 );
 
-// 📝 Update existing post
 export const updatePostThunk = createAsyncThunk(
   "post/updatePost",
   async ({ postId, formData, token }, { rejectWithValue }) => {
     try {
       const res = await api.updatePost(postId, formData, token);
-      return res.data.updatedPost; // expect backend returns updatedPost
+      return res.data.updatedPost;
     } catch (err) {
-      return rejectWithValue(
-        err.response?.data?.message || "Failed to update post"
-      );
+      return rejectWithValue(err.response?.data?.message || "Failed to update post");
     }
   }
 );
 
-// ❌ Delete existing post
 export const deletePostThunk = createAsyncThunk(
   "post/deletePost",
   async ({ postId, token }, { rejectWithValue }) => {
@@ -129,12 +112,11 @@ export const deletePostThunk = createAsyncThunk(
       const res = await api.deletePost(postId, token);
       return { postId, message: res.data.message };
     } catch (err) {
-      return rejectWithValue(
-        err.response?.data?.message || "Failed to delete post"
-      );
+      return rejectWithValue(err.response?.data?.message || "Failed to delete post");
     }
   }
 );
+
 const postSlice = createSlice({
   name: "post",
   initialState: {
@@ -158,22 +140,26 @@ const postSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Create
+      // --- Create Post (CRITICAL FIX HERE) ---
       .addCase(createPost.pending, (state) => {
         state.loading = true;
         state.error = null;
       })
       .addCase(createPost.fulfilled, (state, action) => {
-        state.posts = action.payload;
-        state.token = action.payload.token; // you can use this if you need other wise, remove 
         state.loading = false;
+        // Spread existing posts and add the new one at the start [index 0]
+        state.posts = [action.payload, ...state.posts];
+        // Also update user profile posts if they are currently loaded
+        if (state.userPosts.length > 0) {
+          state.userPosts = [action.payload, ...state.userPosts];
+        }
       })
       .addCase(createPost.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
       })
 
-      // Fetch all posts
+      // --- Fetch All Posts ---
       .addCase(fetchAllPosts.pending, (state) => {
         state.postsLoading = true;
         state.error = null;
@@ -186,7 +172,8 @@ const postSlice = createSlice({
         state.error = action.payload;
         state.postsLoading = false;
       })
-      // Fetch current post
+
+      // --- Fetch Current Post ---
       .addCase(fetchPostById.pending, (state) => {
         state.curPostLoading = true;
         state.error = null;
@@ -199,8 +186,8 @@ const postSlice = createSlice({
         state.curPostLoading = false;
         state.error = action.payload;
       })
-      // === Fetch Posts by User ===
 
+      // --- Fetch Posts by User ---
       .addCase(getUserPosts.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -215,105 +202,40 @@ const postSlice = createSlice({
         state.loading = false;
       })
 
-      // Toggle Like
+      // --- Toggle Like ---
       .addCase(toggleLike.fulfilled, (state, action) => {
         const { postId, liked, totalLikes, userId } = action.payload;
-
-        // Find the post in posts array
-        const postIndex = state.posts.findIndex((post) => post._id === postId);
-
-        if (postIndex !== -1) {
-          const post = state.posts[postIndex];
-
+        const post = state.posts.find((p) => p._id === postId);
+        if (post) {
           post.likesCount = totalLikes;
           post.likes = post.likes || [];
-
-          const alreadyLiked = post.likes.includes(userId);
-
-          if (liked && !alreadyLiked) {
-            post.likes.push(userId);
-          } else if (!liked && alreadyLiked) {
+          if (liked) {
+            if (!post.likes.includes(userId)) post.likes.push(userId);
+          } else {
             post.likes = post.likes.filter((id) => id !== userId);
           }
         }
       })
 
-      // 🔖 Toggle Save
-      .addCase(toggleSavePost.fulfilled, (state, action) => {
-        const { postId, saved } = action.payload;
-        const postIndex = state.posts.findIndex((p) => p._id === postId);
-        if (postIndex !== -1) {
-          const post = state.posts[postIndex];
-        }
-      })
-      .addCase(toggleSavePost.rejected, (state, action) => {
-        state.error = action.payload;
-      })
-
-      // 👁️ Increment Views
-      .addCase(incrementPostView.fulfilled, (state, action) => {
-        const { postId, views } = action.payload;
-        const postIndex = state.posts.findIndex((p) => p._id === postId);
-        if (postIndex !== -1) {
-          state.posts[postIndex].views = views;
-        }
-      })
-      .addCase(incrementPostView.rejected, (state, action) => {
-        state.error = action.payload;
-      })
-
-  
-
-      // 🔄 Update Post
-      .addCase(updatePostThunk.pending, (state) => {
-        state.loading = true;
-      })
+      // --- Update Post ---
       .addCase(updatePostThunk.fulfilled, (state, action) => {
         state.loading = false;
         const updated = action.payload;
-
-        // 🔁 Sync with all posts
-        state.posts = state.posts.map((post) =>
-          post._id === updated._id ? updated : post
-        );
-
-        // 🔁 Sync with user posts
-        state.userPosts = state.userPosts.map((post) =>
-          post._id === updated._id ? updated : post
-        );
-
-        // 🔁 Sync with current post
-        if (state.currentPost?._id === updated._id) {
-          state.currentPost = updated;
-        }
-      })
-      .addCase(updatePostThunk.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload;
+        state.posts = state.posts.map((p) => p._id === updated._id ? updated : p);
+        state.userPosts = state.userPosts.map((p) => p._id === updated._id ? updated : p);
+        if (state.currentPost?._id === updated._id) state.currentPost = updated;
       })
 
-      // 🗑️ Delete Post
-      .addCase(deletePostThunk.pending, (state) => {
-        state.loading = true;
-      })
+      // --- Delete Post ---
       .addCase(deletePostThunk.fulfilled, (state, action) => {
         const { postId } = action.payload;
         state.loading = false;
-
-        // 🔁 Remove from posts + userPosts
         state.posts = state.posts.filter((p) => p._id !== postId);
         state.userPosts = state.userPosts.filter((p) => p._id !== postId);
-
-        // ❌ Clear current post if it’s the same one
-        if (state.currentPost?._id === postId) {
-          state.currentPost = null;
-        }
-      })
-      .addCase(deletePostThunk.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload;
+        if (state.currentPost?._id === postId) state.currentPost = null;
       });
   },
 });
+
 export const { clearError, reset } = postSlice.actions;
 export default postSlice.reducer;

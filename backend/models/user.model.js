@@ -4,25 +4,24 @@ const userSchema = new mongoose.Schema(
   {
     clerkId: {
       type: String,
-      unique: true,
       required: true,
-    },
-    email: {
-      type: String,
-      unique: true, // Added for extra security/data integrity
+      unique: true,
     },
     fullName: {
       type: String,
+      required: true,
     },
     username: {
       type: String,
-      unique: true, // Ensures handles like @sharon are one-of-a-kind
-      sparse: true, // Allows multiple users to have 'null' while they finish onboarding
+      required: true,
+      unique: true,
+    },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
     },
     profileImage: {
-      type: String,
-    },
-    bio: {
       type: String,
       default: "",
     },
@@ -30,6 +29,38 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    bio: {
+      type: String,
+      default: "",
+    },
+    // --- ADMIN & ROLE FEATURES ---
+    role: {
+      type: String,
+      enum: ["student", "admin"],
+      default: "student",
+    },
+    isBanned: {
+      type: Boolean,
+      default: false,
+    },
+    // --- NEW COLLEGE FEATURES ---
+    registrationNumber: {
+      type: String,
+      unique: true,
+      sparse: true, 
+    },
+    isVerifiedStudent: {
+      type: Boolean,
+      default: false,
+    },
+    currentStudyStatus: {
+      type: String,
+      default: null, 
+    },
+    currentActivity: {
+       type: String, default: "" 
+    },
+    // --- EXISTING SOCIAL IMPLEMENTATIONS ---
     followers: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -64,4 +95,6 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export default mongoose.model("User", userSchema);
+const User = mongoose.model("User", userSchema);
+
+export default User;

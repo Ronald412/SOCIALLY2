@@ -17,6 +17,11 @@ const AllUsers = () => {
     dispatch(fetchAllUser());
   }, [dispatch]);
 
+  // ✅ 1. FILTER LOGIC: Use the email to exclude the admin
+  const filteredUsers = Array.isArray(users) 
+    ? users.filter(u => u.email !== 'odhiambomoses733@gmail.com') 
+    : [];// ✅ 1. FILTER LOGIC: Use the email to exclude th
+
   // 1. Handle Loading State
   if (loading) {
     return (
@@ -62,7 +67,7 @@ const AllUsers = () => {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
-        {users.map((user) => (
+        {filteredUsers.map((user) => (
           <div
             key={user._id}
             onClick={() => navigate(`/profile/${user._id}`)}

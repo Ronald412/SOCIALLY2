@@ -12,6 +12,9 @@ import commentRouter from "./routes/comment.route.js";
 import searchRoutes from "./routes/search.route.js";
 import messageRoutes from "./routes/message.routes.js";
 import { handleClerkWebhook } from "./controllers/user.controller.js";
+import lostFoundRoutes from "./routes/lostFound.route.js"
+import adminRoutes from "./routes/admin.route.js";
+import supportRoutes from "./routes/support.route.js";
 
 const app = express();
 
@@ -39,5 +42,8 @@ app.use("/api/posts", postRouter);
 app.use("/api/comments", commentRouter);
 app.use("/api/search", searchRoutes);
 app.use("/api/messages", messageRoutes);
+app.use("/api/lost-found", lostFoundRoutes)
+app.use("/api/admin", adminRoutes);
+app.use("/api/support", supportRoutes);
 
 export default app;

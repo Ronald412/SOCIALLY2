@@ -24,6 +24,16 @@ console.log("posts",posts)
     fetchUser();
   }, [dispatch, getToken, isLoaded]);
 
+  const { currentAuthUser } = useSelector((state) => state.user);
+
+  // Filter out posts from admins for non-admin users
+  const filteredPosts = posts?.filter(post => {
+    // If user is admin, they see everything
+    if (currentAuthUser?.role === "admin") return true;
+    // Otherwise, hide posts where the user is an admin
+    return post.user?.role !== "admin";
+  }) || [];
+
   if (postsLoading) {
     return (
       <div className="flex justify-center items-center h-screen text-gray-500">
@@ -42,8 +52,8 @@ console.log("posts",posts)
 
   return (
   <div className="w-full max-w-2xl mx-auto sm:mt-6 px-3 sm:px-4 md:px-0 pb-24">
-    {posts?.length > 0 ? (
-      posts.map((post) => (
+    {filteredPosts.length > 0 ? (
+      filteredPosts.map((post) => (
         <PostCard key={post._id} post={post} />
       ))
     ) : (

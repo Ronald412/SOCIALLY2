@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { createPost } from "../../redux/slices/postSlice";
 import { useAuth } from "@clerk/clerk-react";
 import { motion } from "framer-motion";
-import { FiUpload, FiImage, FiVideo } from "react-icons/fi";
+import { FiUpload, FiImage, FiVideo, FiEyeOff, FiShield } from "react-icons/fi"; // Added Icons
 
 const CreatePosts = () => {
   const dispatch = useDispatch();
@@ -15,6 +15,7 @@ const CreatePosts = () => {
   const [caption, setCaption] = useState("");
   const [tags, setTags] = useState("");
   const [preview, setPreview] = useState([]);
+  const [isAnonymous, setIsAnonymous] = useState(false); // NEW STATE
 
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files);
@@ -40,6 +41,7 @@ const CreatePosts = () => {
 
     formData.append("caption", caption);
     formData.append("tags", tags);
+    formData.append("isAnonymous", isAnonymous); // NEW: Append Anonymity preference
 
     const token = await getToken();
     dispatch(createPost({ formData, token }));
@@ -55,11 +57,11 @@ const CreatePosts = () => {
       initial={{ opacity: 0, y: 30 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      className="max-w-lg mx-auto  sm:mt-12 bg-gradient-to-b from-[#111827] via-[#1f2937] to-[#111827] 
+      className="max-w-lg mx-auto sm:mt-12 bg-gradient-to-b from-[#111827] via-[#1f2937] to-[#111827] 
         text-gray-100 rounded-2xl shadow-2xl border border-gray-800 pb-20 p-6 sm:p-8 relative overflow-hidden"
     >
       <h2 className="text-3xl font-extrabold text-center bg-gradient-to-r from-blue-400 via-cyan-300 to-blue-500 bg-clip-text text-transparent">
-        Create Post
+        {isAnonymous ? "Anonymous Post" : "Create Post"}
       </h2>
 
       <form onSubmit={handleSubmit} className="space-y-6 mt-6">
@@ -123,7 +125,7 @@ const CreatePosts = () => {
           />
         </div>
 
-        {/* Preview */}
+        {/* Preview Container */}
         {preview.length > 0 && (
           <motion.div
             initial={{ opacity: 0 }}
@@ -173,6 +175,30 @@ const CreatePosts = () => {
             placeholder="e.g. motivation, startup, ai"
             className="w-full bg-gray-800 border border-gray-700 p-3 rounded-xl placeholder-gray-500 focus:ring-2 focus:ring-blue-500 outline-none transition-all"
           />
+        </div>
+
+        {/* NEW: ANONYMOUS TOGGLE UI */}
+        <div className="flex items-center justify-between p-3 bg-gray-900/50 rounded-xl border border-gray-700">
+          <div className="flex items-center gap-3">
+            <div className={`p-2 rounded-lg ${isAnonymous ? 'bg-purple-600' : 'bg-gray-700'}`}>
+               {isAnonymous ? <FiShield className="text-white" /> : <FiEyeOff className="text-gray-300" />}
+            </div>
+            <div>
+              <p className="text-sm font-semibold">Post Anonymously</p>
+              <p className="text-[10px] text-gray-500">Your identity will be hidden from everyone.</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsAnonymous(!isAnonymous)}
+            className={`w-12 h-6 flex items-center rounded-full p-1 transition-all duration-300 ${
+              isAnonymous ? 'bg-purple-500' : 'bg-gray-600'
+            }`}
+          >
+            <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-300 ${
+              isAnonymous ? 'translate-x-6' : 'translate-x-0'
+            }`} />
+          </button>
         </div>
 
         {/* Submit */}
